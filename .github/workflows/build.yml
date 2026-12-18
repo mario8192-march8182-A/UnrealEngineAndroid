@@ -1,10 +1,8 @@
-name: Android NDK CMake CI
+name: Android NDK Build
 
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [ "main" ]
   pull_request:
 
 jobs:
@@ -27,19 +25,23 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install NDK
+      - name: Install Android NDK
         run: |
           sdkmanager "ndk;$NDK_VERSION"
           yes | sdkmanager --licenses
 
-      - name: Make Gradle executable
-        run: chmod +x gradlew
+      - name: Set NDK path
+        run: |
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/$NDK_VERSION" >> $GITHUB_ENV
 
-      - name: Build Debug
-        run: ./gradlew assembleDebug
+      - name: Build native code
+        run: |
+          $ANDROID_NDK_HOME/ndk-build
 
-      - name: Upload APK
+      - name: Upload native libraries
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: native-libs
+          path: |
+            **/libs/**
+            **/obj/**
